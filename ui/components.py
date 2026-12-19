@@ -17,7 +17,6 @@ CUSTOM_CSS = """
   --tosh-border: #cbd5e1;
 }
 
-/* Force light background & dark readable text across the whole app */
 body, .gradio-container, .gradio-container * {
   font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
 }
@@ -28,7 +27,7 @@ body, .gradio-container {
 }
 
 .gradio-container {
-  max-width: 1120px !important;
+  max-width: 1140px !important;
   margin: 0 auto !important;
   padding: 20px !important;
 }
@@ -162,7 +161,7 @@ body, .gradio-container {
   background: #cfe3ff !important;
 }
 
-/* Status panel: white/soft-blue box with dark navy text */
+/* Status panel */
 .tosh-status,
 .tosh-status * {
   color: #0f172a !important;
@@ -176,6 +175,24 @@ body, .gradio-container {
   border-radius: 14px !important;
   padding: 14px 16px !important;
   min-height: 64px;
+}
+
+/* Output preview textbox */
+.tosh-output-box textarea {
+  background: #f8fbff !important;
+  color: #0f172a !important;
+  font-size: 0.98rem !important;
+  line-height: 1.6 !important;
+  border-radius: 12px !important;
+  border: 1.5px solid #93c5fd !important;
+  font-family: 'Inter', system-ui, sans-serif !important;
+  padding: 12px !important;
+}
+
+.tosh-output-box label,
+.tosh-output-box span {
+  color: #0b3d91 !important;
+  font-weight: 700 !important;
 }
 
 /* Orange CTA button */
@@ -262,3 +279,12 @@ def bottom_bar_html() -> str:
         '📄 Upload  ·  ⇄ Translate  ·  ⬇️ Download'
         '</div>'
     )
+
+
+def preview_placeholder_html() -> str:
+    return """
+    <div style="color:#334155;font-size:0.92rem;font-weight:600;padding:12px;
+      background:#f0f7ff;border:1.5px dashed #93c5fd;border-radius:12px;">
+      Your translated text will appear here once translation completes.
+    </div>
+    """

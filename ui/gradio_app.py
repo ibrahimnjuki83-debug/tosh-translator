@@ -26,10 +26,10 @@ from utils.logger import get_logger
 
 log = get_logger("ui.gradio_app")
 
-MAX_WAIT_SECONDS = 300  # 5-minute cap to avoid infinite polling
+MAX_WAIT_SECONDS = 300
 
 
-# ---------- Dynamic HTML progress bar ----------
+# ---------- Dynamic HTML helpers ----------
 def _progress_html(pct: int, label: str) -> str:
     pct = max(0, min(100, int(pct)))
     return f"""
@@ -68,7 +68,7 @@ def _success_html(lang_name: str) -> str:
           background:linear-gradient(90deg,#0077ff,#ff9900);"></div>
       </div>
       <div style="font-size:0.88rem;color:#334155;font-weight:600;margin-top:2px;">
-        Your translated file is ready below. Click to download.
+        Read the translated text below or download the file.
       </div>
     </div>
     """
@@ -84,119 +84,100 @@ def _error_html(message: str) -> str:
     </div>
     """
 
+
 # ---------- Background worker ----------
-def _run_task(task_id: str, input_path: str, target_lang: str, fmt: str) -> str:
+def _run_task(task_id: str, input_path: str, target_lang: str, fmt: str):
     def cb(current: int, total: int):
         update_progress(task_id, current, total)
 
-    out = run_pipeline(
+    out_path, translated_text = run_pipeline(
         input_path,
         target_lang,
         output_format=fmt,
         progress_cb=cb,
     )
     cleanup(input_path)
-    return str(out)
+    return str(out_path), translated_text
 
 
-# ---------- Event handler (generator for live updates) ----------
-def on_submit(file, target_lang_name, output_format, last_status):
-    """Validate upload, run translation asynchronously, yield live progress."""
+# ---------- Event handler ----------
+def on_submit(file, target_lang_name, output_format):
+    """Validate upload, run translation asynchronously, yield live progress + text."""
     if file is None:
-        msg = _error_html("Please upload a PDF or DOCX file first.")
-        yield msg, None, msg
+        yield _error_html("Please upload a PDF or DOCX file first."), "", None
         return
 
-    # Gradio 4/5 can pass either a filepath str or a FileData object
     file_path = file.name if hasattr(file, "name") else str(file)
 
     ok, err = validate_file(file_path)
     if not ok:
-        msg = _error_html(err)
-        yield msg, None, msg
+        yield _error_html(err), "", None
         return
 
     ok, err = validate_language(target_lang_name)
     if not ok:
-        msg = _error_html(err)
-        yield msg, None, msg
+        yield _error_html(err), "", None
         return
 
     lang_code = SUPPORTED_LANGUAGES[target_lang_name]
 
-    # Copy upload to a controlled temp path
     input_path = safe_temp_path(file_path)
     Path(input_path).write_bytes(Path(file_path).read_bytes())
 
     task_id = create_task(
         meta={"target": lang_code, "lang_name": target_lang_name, "fmt": output_format}
     )
-    run_in_background(
-        task_id, _run_task, str(input_path), lang_code, output_format
-    )
+    run_in_background(task_id, _run_task, str(input_path), lang_code, output_format)
 
-    # Immediate feedback
-    initial = _progress_html(0, f"Starting translation to {target_lang_name}…")
-    yield initial, None, initial
+    yield _progress_html(0, f"Starting translation to {target_lang_name}…"), "", None
 
     last_pct = -1
     for elapsed in range(MAX_WAIT_SECONDS):
         t = get_task(task_id)
         if t is None:
-            msg = _error_html("Task state was lost (service may have restarted).")
-            yield msg, None, msg
+            yield _error_html("Task state lost (service restarted)."), "", None
             return
 
         if t.status == TaskStatus.DONE:
-            done = _success_html(target_lang_name)
-            yield done, t.result, done
+            out_path, translated_text = t.result
+            yield _success_html(target_lang_name), translated_text, out_path
             return
 
         if t.status == TaskStatus.FAILED:
-            msg = _error_html(f"Translation failed: {t.error}")
-            yield msg, None, msg
+            yield _error_html(f"Translation failed: {t.error}"), "", None
             return
 
         if t.total > 0:
             pct = int(100 * t.progress / t.total)
             if pct != last_pct:
                 last_pct = pct
-                bar = _progress_html(
+                yield _progress_html(
                     pct, f"Translating chunk {t.progress} of {t.total}…"
-                )
-                yield bar, None, bar
+                ), "", None
         else:
-            # Still extracting text from PDF/DOCX
             if elapsed % 2 == 0:
-                bar = _progress_html(5, "Extracting text from document…")
-                yield bar, None, bar
+                yield _progress_html(5, "Extracting text from document…"), "", None
 
         time.sleep(1)
 
-    timeout = _error_html("Timed out after 5 minutes. Try a smaller file.")
-    yield timeout, None, timeout
+    yield _error_html("Timed out after 5 minutes. Try a smaller file."), "", None
 
 
 # ---------- UI Builder ----------
-with gr.Blocks(
-    css=CUSTOM_CSS,
-    title=APP_NAME,
-    theme=gr.themes.Base(
-        primary_hue="blue",
-        secondary_hue="orange",
-    ),
-) as demo:
-        # Hidden state to force UI refresh between consecutive runs
-        last_status = gr.State("")
-
+def build_ui() -> gr.Blocks:
+    with gr.Blocks(
+        css=CUSTOM_CSS,
+        title=APP_NAME,
+        theme=gr.themes.Base(primary_hue="blue", secondary_hue="orange"),
+    ) as demo:
         gr.HTML(topbar_html(APP_NAME, APP_TAGLINE))
 
         with gr.Row(equal_height=True):
-            # Left column: blue onboarding card
+            # Left onboarding column
             with gr.Column(scale=3):
                 gr.HTML(welcome_html())
 
-            # Right column: translator workspace
+            # Right workspace column
             with gr.Column(scale=7, elem_classes="tosh-card"):
                 lang_banner = gr.HTML(
                     lang_header_html("Document", DEFAULT_TARGET_LANGUAGE)
@@ -227,34 +208,49 @@ with gr.Blocks(
                     elem_classes="tosh-cta",
                 )
 
-                status_out = gr.HTML(
-                    _ready_html(),
-                    elem_classes="tosh-status",
+                status_out = gr.HTML(_ready_html(), elem_classes="tosh-status")
+
+                # On-screen translated text preview
+                text_out = gr.Textbox(
+                    label="🌍 Translated Text Preview",
+                    placeholder="Your translated text will appear here once translation completes…",
+                    lines=10,
+                    max_lines=16,
+                    interactive=False,
+                    show_copy_button=True,
+                    elem_classes="tosh-output-box",
                 )
+
                 file_out = gr.File(
-                    label="Translated File",
+                    label="⬇️ Download Translated File",
                     interactive=False,
                 )
 
         gr.HTML(bottom_bar_html())
 
-        # Live-update the source ⇄ target banner when language changes
+        # Live language header update
         lang_in.change(
             fn=lambda lang: lang_header_html("Document", lang),
             inputs=[lang_in],
             outputs=[lang_banner],
         )
 
-        # Main translate action (generator -> live progress bar)
-        btn.click(
-            fn=on_submit,
-            inputs=[file_in, lang_in, fmt_in, last_status],
-            outputs=[status_out, file_out, last_status],
+        # Reset on new upload
+        file_in.change(
+            fn=lambda: (
+                _ready_html("File uploaded. Click Translate to start."),
+                "",
+                None,
+            ),
+            inputs=[],
+            outputs=[status_out, text_out, file_out],
         )
 
-        # Reset status panel when a new file is uploaded
-        file_in.change(
-            fn=lambda: (_ready_html("File uploaded. Click Translate to start."), ""),
-            inputs=[],
-            outputs=[status_out, last_status],
+        # Translate action
+        btn.click(
+            fn=on_submit,
+            inputs=[file_in, lang_in, fmt_in],
+            outputs=[status_out, text_out, file_out],
         )
+
+    return demo

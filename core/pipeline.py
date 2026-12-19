@@ -14,7 +14,12 @@ def run_pipeline(
     target_lang: str,
     output_format: str = "pdf",
     progress_cb=None,
-) -> Path:
+) -> tuple[Path, str]:
+    """Run the full translation pipeline.
+
+    Returns:
+        (output_file_path, translated_text)
+    """
     log.info("Pipeline start: %s -> %s", file_path, target_lang)
     text = extract_text(file_path)
     if not text.strip():
@@ -32,4 +37,4 @@ def run_pipeline(
     full = "\n\n".join(translated_parts)
     out = build_output(full, target_lang, fmt=output_format)
     log.info("Pipeline done: %s", out)
-    return out
+    return out, full

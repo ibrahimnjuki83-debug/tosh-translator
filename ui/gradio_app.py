@@ -1,5 +1,4 @@
 """Tosh Translator — Gradio Blocks UI (Blue/Amber Portable Translator theme)."""
-launch (pwa=True)
 import time
 from pathlib import Path
 import gradio as gr

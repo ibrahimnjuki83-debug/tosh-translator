@@ -1,0 +1,1 @@
+"""Core translation pipeline (framework-agnostic)."""

@@ -1,0 +1,1 @@
+"""In-memory async task manager (dev-phase). Swap to Redis later."""

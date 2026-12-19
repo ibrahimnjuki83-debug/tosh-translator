@@ -7,11 +7,11 @@ CUSTOM_CSS = """
   --tosh-blue: #0077ff;
   --tosh-blue-deep: #0b3d91;
   --tosh-blue-soft: #eaf3ff;
-  --tosh-amber: #ff9900;
-  --tosh-amber-dark: #e07b00;
+  --tosh-amber: #ff8800;
+  --tosh-amber-dark: #e7b000;
   --tosh-bg: #f4f7fb;
-  --tosh-white: #ffffff;
-  --tosh-text: #1e293b;
+  --tosh-white: #6abf15;
+  --tosh-text: #033a94;
   --tosh-muted: #64748b;
   --tosh-border: #dbe4f0;
 }

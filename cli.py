@@ -33,12 +33,16 @@ def main():
     def progress(cur, total):
         print(f"  translating chunk {cur}/{total}...")
 
-    out, translated_text = run_pipeline(
+    out, original_text, translated_text = run_pipeline(
         file_path, lang_code, output_format=fmt, progress_cb=progress
     )
     print(f"Done. Output: {Path(out).resolve()}")
-    print("-" * 40)
-    print(translated_text[:1000])
+    print("=" * 40)
+    print("ORIGINAL:")
+    print(original_text[:800])
+    print("=" * 40)
+    print("TRANSLATED:")
+    print(translated_text[:800])
 
 
 if __name__ == "__main__":

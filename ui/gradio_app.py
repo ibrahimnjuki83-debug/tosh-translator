@@ -68,7 +68,7 @@ def _success_html(lang_name: str) -> str:
           background:linear-gradient(90deg,#0077ff,#ff9900);"></div>
       </div>
       <div style="font-size:0.88rem;color:#334155;font-weight:600;margin-top:2px;">
-        Read the translated text below or download the file.
+        Both original and translated text are shown below.
       </div>
     </div>
     """
@@ -90,35 +90,33 @@ def _run_task(task_id: str, input_path: str, target_lang: str, fmt: str):
     def cb(current: int, total: int):
         update_progress(task_id, current, total)
 
-    try:
-        out_path, translated_text = run_pipeline(
-            input_path,
-            target_lang,
-            output_format=fmt,
-            progress_cb=cb,
-        )
-        return str(out_path), translated_text
-    finally:
-        cleanup(input_path)
+    out_path, original_text, translated_text = run_pipeline(
+        input_path,
+        target_lang,
+        output_format=fmt,
+        progress_cb=cb,
+    )
+    cleanup(input_path)
+    return str(out_path), original_text, translated_text
 
 
 # ---------- Event handler ----------
 def on_submit(file, target_lang_name, output_format):
-    """Validate upload, run translation asynchronously, yield live progress + text."""
+    """Validate upload, run translation asynchronously, yield live progress + both texts."""
     if file is None:
-        yield _error_html("Please upload a PDF or DOCX file first."), "", None
+        yield _error_html("Please upload a PDF or DOCX file first."), "", "", None
         return
 
     file_path = file.name if hasattr(file, "name") else str(file)
 
     ok, err = validate_file(file_path)
     if not ok:
-        yield _error_html(err), "", None
+        yield _error_html(err), "", "", None
         return
 
     ok, err = validate_language(target_lang_name)
     if not ok:
-        yield _error_html(err), "", None
+        yield _error_html(err), "", "", None
         return
 
     lang_code = SUPPORTED_LANGUAGES[target_lang_name]
@@ -131,38 +129,51 @@ def on_submit(file, target_lang_name, output_format):
     )
     run_in_background(task_id, _run_task, str(input_path), lang_code, output_format)
 
-    yield _progress_html(0, f"Starting translation to {target_lang_name}…"), "", None
+    yield _progress_html(0, f"Starting translation to {target_lang_name}…"), "", "", None
 
     last_pct = -1
     for elapsed in range(MAX_WAIT_SECONDS):
         t = get_task(task_id)
         if t is None:
-            yield _error_html("Task state lost (service restarted)."), "", None
+            yield _error_html("Task state lost (service restarted)."), "", "", None
             return
 
         if t.status == TaskStatus.DONE:
-            out_path, translated_text = t.result
-            yield _success_html(target_lang_name), translated_text, out_path
+            out_path, original_text, translated_text = t.result
+            yield (
+                _success_html(target_lang_name),
+                original_text,
+                translated_text,
+                out_path,
+            )
             return
 
         if t.status == TaskStatus.FAILED:
-            yield _error_html(f"Translation failed: {t.error}"), "", None
+            yield _error_html(f"Translation failed: {t.error}"), "", "", None
             return
 
         if t.total > 0:
             pct = int(100 * t.progress / t.total)
             if pct != last_pct:
                 last_pct = pct
-                yield _progress_html(
-                    pct, f"Translating chunk {t.progress} of {t.total}…"
-                ), "", None
+                yield (
+                    _progress_html(pct, f"Translating chunk {t.progress} of {t.total}…"),
+                    "",
+                    "",
+                    None,
+                )
         else:
             if elapsed % 2 == 0:
-                yield _progress_html(5, "Extracting text from document…"), "", None
+                yield (
+                    _progress_html(5, "Extracting text from document…"),
+                    "",
+                    "",
+                    None,
+                )
 
         time.sleep(1)
 
-    yield _error_html("Timed out after 5 minutes. Try a smaller file."), "", None
+    yield _error_html("Timed out after 5 minutes. Try a smaller file."), "", "", None
 
 
 # ---------- UI Builder ----------
@@ -212,16 +223,26 @@ def build_ui() -> gr.Blocks:
 
                 status_out = gr.HTML(_ready_html(), elem_classes="tosh-status")
 
-                # On-screen translated text preview
-                text_out = gr.Textbox(
-                    label="🌍 Translated Text Preview",
-                    placeholder="Your translated text will appear here once translation completes…",
-                    lines=10,
-                    max_lines=16,
-                    interactive=False,
-                    show_copy_button=True,
-                    elem_classes="tosh-output-box",
-                )
+                # Side-by-side Original vs Translated panels (like mobile template)
+                with gr.Row():
+                    original_out = gr.Textbox(
+                        label="📄 Original Text",
+                        placeholder="Extracted source text will appear here…",
+                        lines=10,
+                        max_lines=16,
+                        interactive=False,
+                        show_copy_button=True,
+                        elem_classes="tosh-output-box",
+                    )
+                    text_out = gr.Textbox(
+                        label="🌍 Translated Text",
+                        placeholder="Translated text will appear here…",
+                        lines=10,
+                        max_lines=16,
+                        interactive=False,
+                        show_copy_button=True,
+                        elem_classes="tosh-output-box",
+                    )
 
                 file_out = gr.File(
                     label="⬇️ Download Translated File",
@@ -242,17 +263,18 @@ def build_ui() -> gr.Blocks:
             fn=lambda: (
                 _ready_html("File uploaded. Click Translate to start."),
                 "",
+                "",
                 None,
             ),
             inputs=[],
-            outputs=[status_out, text_out, file_out],
+            outputs=[status_out, original_out, text_out, file_out],
         )
 
         # Translate action
         btn.click(
             fn=on_submit,
             inputs=[file_in, lang_in, fmt_in],
-            outputs=[status_out, text_out, file_out],
+            outputs=[status_out, original_out, text_out, file_out],
         )
 
     return demo

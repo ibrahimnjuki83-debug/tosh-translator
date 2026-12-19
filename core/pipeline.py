@@ -14,19 +14,19 @@ def run_pipeline(
     target_lang: str,
     output_format: str = "pdf",
     progress_cb=None,
-) -> tuple[Path, str]:
+) -> tuple[Path, str, str]:
     """Run the full translation pipeline.
 
     Returns:
-        (output_file_path, translated_text)
+        (output_file_path, original_text, translated_text)
     """
     log.info("Pipeline start: %s -> %s", file_path, target_lang)
-    text = extract_text(file_path)
-    if not text.strip():
+    original_text = extract_text(file_path)
+    if not original_text.strip():
         raise ValueError("No extractable text found. Is this a scanned PDF?")
 
-    chunks = chunk_text(text)
-    log.info("Extracted %d chars into %d chunks", len(text), len(chunks))
+    chunks = chunk_text(original_text)
+    log.info("Extracted %d chars into %d chunks", len(original_text), len(chunks))
 
     translated_parts = []
     for i, chunk in enumerate(chunks):
@@ -34,7 +34,7 @@ def run_pipeline(
         if progress_cb:
             progress_cb(i + 1, len(chunks))
 
-    full = "\n\n".join(translated_parts)
-    out = build_output(full, target_lang, fmt=output_format)
+    full_translated = "\n\n".join(translated_parts)
+    out = build_output(full_translated, target_lang, fmt=output_format)
     log.info("Pipeline done: %s", out)
-    return out, full
+    return out, original_text, full_translated

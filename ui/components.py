@@ -159,7 +159,7 @@ body, .gradio-container {
   border: 1px solid #cfe2ff !important;
   border-radius: 14px !important;
   padding: 14px 16px !important;
-  color: var(--tosh-text) !important;
+  color: red !important;
   font-size: 0.92rem !important;
   min-height: 64px;
 }

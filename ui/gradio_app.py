@@ -1,15 +1,8 @@
-"""Tosh Translator — Gradio Blocks UI."""
-launch(pwa=True)
+"""Tosh Translator — Gradio Blocks UI (Blue/Amber Portable Translator theme)."""
+launch (pwa=True)
 import time
 from pathlib import Path
-
-try:
-    import gradio as gr  # type: ignore[import-not-found]
-except ImportError as exc:
-    raise ImportError(
-        "Gradio is required to run the Tosh Translator UI. "
-        "Install it with 'pip install gradio'."
-    ) from exc
+import gradio as gr
 
 from config import (
     APP_NAME,
@@ -21,113 +14,268 @@ from config import (
 from core.pipeline import run_pipeline
 from tasks.manager import create_task, get_task, update_progress, run_in_background
 from tasks.models import TaskStatus
-from ui.components import CUSTOM_CSS
-from utils.file_utils import cleanup
+from ui.components import (
+    CUSTOM_CSS,
+    topbar_html,
+    welcome_html,
+    lang_header_html,
+    bottom_bar_html,
+)
+from utils.file_utils import safe_temp_path, cleanup
 from utils.validators import validate_file, validate_language
 from utils.logger import get_logger
 
 log = get_logger("ui.gradio_app")
 
+MAX_WAIT_SECONDS = 300
 
-def _run_task(task_id: str, input_path: str, target_lang: str, fmt: str) -> str:
+
+# ---------- Dynamic HTML helpers ----------
+def _progress_html(pct: int, label: str) -> str:
+    pct = max(0, min(100, int(pct)))
+    return f"""
+    <div style="display:flex;flex-direction:column;gap:8px;padding:4px 0;">
+      <div style="display:flex;justify-content:space-between;font-size:0.92rem;font-weight:700;color:#0f172a;">
+        <span>⏳ {label}</span>
+        <span style="color:#0052cc;font-weight:800;">{pct}%</span>
+      </div>
+      <div style="height:10px;border-radius:999px;background:#bfdbfe;overflow:hidden;">
+        <div style="height:100%;width:{pct}%;border-radius:999px;
+          background:linear-gradient(90deg,#0077ff,#ff9900);
+          transition:width 0.35s ease;"></div>
+      </div>
+    </div>
+    """
+
+
+def _ready_html(message: str = "Ready when you are. Upload a PDF or DOCX to begin.") -> str:
+    return f"""
+    <div style="display:flex;align-items:center;gap:8px;font-size:0.96rem;font-weight:700;color:#0f172a;">
+      <span style="font-size:1.15rem;">📄</span>
+      <span>{message}</span>
+    </div>
+    """
+
+
+def _success_html(lang_name: str) -> str:
+    return f"""
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div style="display:flex;align-items:center;gap:8px;font-size:1rem;font-weight:800;color:#065f46;">
+        <span style="font-size:1.2rem;">✅</span>
+        <span>Translation complete ({lang_name})</span>
+      </div>
+      <div style="height:10px;border-radius:999px;background:#bfdbfe;overflow:hidden;">
+        <div style="height:100%;width:100%;border-radius:999px;
+          background:linear-gradient(90deg,#0077ff,#ff9900);"></div>
+      </div>
+      <div style="font-size:0.88rem;color:#334155;font-weight:600;margin-top:2px;">
+        Both original and translated text are shown below.
+      </div>
+    </div>
+    """
+
+
+def _error_html(message: str) -> str:
+    return f"""
+    <div style="display:flex;align-items:center;gap:8px;font-size:0.95rem;font-weight:700;
+      color:#991b1b;background:#fee2e2;border:1px solid #fca5a5;
+      padding:10px 12px;border-radius:10px;">
+      <span style="font-size:1.15rem;">⚠️</span>
+      <span>{message}</span>
+    </div>
+    """
+
+
+# ---------- Background worker ----------
+def _run_task(task_id: str, input_path: str, target_lang: str, fmt: str):
     def cb(current: int, total: int):
         update_progress(task_id, current, total)
 
-    out = run_pipeline(
-        input_path, target_lang, output_format=fmt, progress_cb=cb
+    out_path, original_text, translated_text = run_pipeline(
+        input_path,
+        target_lang,
+        output_format=fmt,
+        progress_cb=cb,
     )
     cleanup(input_path)
-    return str(out)
+    return str(out_path), original_text, translated_text
 
 
-def on_submit(file, target_lang, output_format):
-    """Handle upload: validate, start task, poll until done."""
+# ---------- Event handler ----------
+def on_submit(file, target_lang_name, output_format):
+    """Validate upload, run translation asynchronously, yield live progress + both texts."""
     if file is None:
-        return "⚠️ Please upload a PDF or DOCX.", None
+        yield _error_html("Please upload a PDF or DOCX file first."), "", "", None
+        return
 
-    ok, err = validate_file(file.name)
+    file_path = file.name if hasattr(file, "name") else str(file)
+
+    ok, err = validate_file(file_path)
     if not ok:
-        return f"⚠️ {err}", None
+        yield _error_html(err), "", "", None
+        return
 
-    ok, err = validate_language(target_lang)
+    ok, err = validate_language(target_lang_name)
     if not ok:
-        return f"⚠️ {err}", None
+        yield _error_html(err), "", "", None
+        return
 
-    # Copy upload to a safe temp path we control
-    from utils.file_utils import safe_temp_path
-    input_path = safe_temp_path(file.name)
-    Path(input_path).write_bytes(Path(file.name).read_bytes())
+    lang_code = SUPPORTED_LANGUAGES[target_lang_name]
 
-    task_id = create_task(meta={"target": target_lang, "fmt": output_format})
-    run_in_background(task_id, _run_task, str(input_path), target_lang, output_format)
+    input_path = safe_temp_path(file_path)
+    Path(input_path).write_bytes(Path(file_path).read_bytes())
 
-    # Poll
-    last_progress = -1
-    for _ in range(600):  # up to ~10 min
+    task_id = create_task(
+        meta={"target": lang_code, "lang_name": target_lang_name, "fmt": output_format}
+    )
+    run_in_background(task_id, _run_task, str(input_path), lang_code, output_format)
+
+    yield _progress_html(0, f"Starting translation to {target_lang_name}…"), "", "", None
+
+    last_pct = -1
+    for elapsed in range(MAX_WAIT_SECONDS):
         t = get_task(task_id)
         if t is None:
-            return "⚠️ Task vanished.", None
-        if t.status == TaskStatus.DONE:
-            return "✅ Translation complete. Download below.", t.result
-        if t.status == TaskStatus.FAILED:
-            return f"❌ Translation failed: {t.error}", None
+            yield _error_html("Task state lost (service restarted)."), "", "", None
+            return
 
-        if t.total:
+        if t.status == TaskStatus.DONE:
+            out_path, original_text, translated_text = t.result
+            yield (
+                _success_html(target_lang_name),
+                original_text,
+                translated_text,
+                out_path,
+            )
+            return
+
+        if t.status == TaskStatus.FAILED:
+            yield _error_html(f"Translation failed: {t.error}"), "", "", None
+            return
+
+        if t.total > 0:
             pct = int(100 * t.progress / t.total)
-            if pct != last_progress:
-                last_progress = pct
-                yield f"⏳ Translating… {pct}% ({t.progress}/{t.total})", None
+            if pct != last_pct:
+                last_pct = pct
+                yield (
+                    _progress_html(pct, f"Translating chunk {t.progress} of {t.total}…"),
+                    "",
+                    "",
+                    None,
+                )
         else:
-            yield "⏳ Working…", None
+            if elapsed % 2 == 0:
+                yield (
+                    _progress_html(5, "Extracting text from document…"),
+                    "",
+                    "",
+                    None,
+                )
+
         time.sleep(1)
 
-    return "⌛ Timed out waiting for translation.", None
+    yield _error_html("Timed out after 5 minutes. Try a smaller file."), "", "", None
 
 
+# ---------- UI Builder ----------
 def build_ui() -> gr.Blocks:
-    with gr.Blocks(css=CUSTOM_CSS, title=APP_NAME) as demo:
-        gr.HTML(f"""
-        <div class="tosh-hero">
-            <h1>{APP_NAME}</h1>
-            <p>{APP_TAGLINE}</p>
-        </div>
-        """)
+    with gr.Blocks(
+        css=CUSTOM_CSS,
+        title=APP_NAME,
+        theme=gr.themes.Base(primary_hue="blue", secondary_hue="orange"),
+    ) as demo:
+        gr.HTML(topbar_html(APP_NAME, APP_TAGLINE))
 
-        with gr.Row():
-            with gr.Column(scale=1, elem_classes="tosh-card"):
+        with gr.Row(equal_height=True):
+            # Left onboarding column
+            with gr.Column(scale=3):
+                gr.HTML(welcome_html())
+
+            # Right workspace column
+            with gr.Column(scale=7, elem_classes="tosh-card"):
+                lang_banner = gr.HTML(
+                    lang_header_html("Document", DEFAULT_TARGET_LANGUAGE)
+                )
+
                 file_in = gr.File(
-                    label="Upload document",
+                    label="Source Document (PDF or DOCX)",
                     file_types=[".pdf", ".docx"],
                     type="filepath",
+                    elem_classes="tosh-dropzone",
                 )
-                lang_in = gr.Dropdown(
-                    choices=list(SUPPORTED_LANGUAGES.keys()),
-                    value=DEFAULT_TARGET_LANGUAGE,
-                    label="Target language",
-                )
-                fmt_in = gr.Radio(
-                    choices=["pdf", "txt"],
-                    value="pdf",
-                    label="Output format",
-                )
-                btn = gr.Button("Translate", variant="primary")
 
-            with gr.Column(scale=1, elem_classes="tosh-card"):
-                status_out = gr.Markdown(
-                    "Ready when you are. Upload a file to begin.",
-                    elem_classes="tosh-status",
-                )
-                file_out = gr.File(label="Translated file", interactive=False)
+                with gr.Row():
+                    lang_in = gr.Dropdown(
+                        choices=list(SUPPORTED_LANGUAGES.keys()),
+                        value=DEFAULT_TARGET_LANGUAGE,
+                        label="Target Language",
+                    )
+                    fmt_in = gr.Radio(
+                        choices=["pdf", "txt"],
+                        value="pdf",
+                        label="Output Format",
+                    )
 
-        gr.HTML(
-            f'<div class="tosh-footer">{APP_NAME} v{APP_VERSION} · '
-            f'Powered by free translation backends</div>'
+                btn = gr.Button(
+                    "⇄ Translate Document",
+                    variant="primary",
+                    elem_classes="tosh-cta",
+                )
+
+                status_out = gr.HTML(_ready_html(), elem_classes="tosh-status")
+
+                # Side-by-side Original vs Translated panels (like mobile template)
+                with gr.Row():
+                    original_out = gr.Textbox(
+                        label="📄 Original Text",
+                        placeholder="Extracted source text will appear here…",
+                        lines=10,
+                        max_lines=16,
+                        interactive=False,
+                        show_copy_button=True,
+                        elem_classes="tosh-output-box",
+                    )
+                    text_out = gr.Textbox(
+                        label="🌍 Translated Text",
+                        placeholder="Translated text will appear here…",
+                        lines=10,
+                        max_lines=16,
+                        interactive=False,
+                        show_copy_button=True,
+                        elem_classes="tosh-output-box",
+                    )
+
+                file_out = gr.File(
+                    label="⬇️ Download Translated File",
+                    interactive=False,
+                )
+
+        gr.HTML(bottom_bar_html())
+
+        # Live language header update
+        lang_in.change(
+            fn=lambda lang: lang_header_html("Document", lang),
+            inputs=[lang_in],
+            outputs=[lang_banner],
         )
 
+        # Reset on new upload
+        file_in.change(
+            fn=lambda: (
+                _ready_html("File uploaded. Click Translate to start."),
+                "",
+                "",
+                None,
+            ),
+            inputs=[],
+            outputs=[status_out, original_out, text_out, file_out],
+        )
+
+        # Translate action
         btn.click(
             fn=on_submit,
             inputs=[file_in, lang_in, fmt_in],
-            outputs=[status_out, file_out],
+            outputs=[status_out, original_out, text_out, file_out],
         )
 
     return demo

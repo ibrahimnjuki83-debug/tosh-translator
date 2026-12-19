@@ -258,5 +258,3 @@ with gr.Blocks(
             inputs=[],
             outputs=[status_out, last_status],
         )
-
-    return demo

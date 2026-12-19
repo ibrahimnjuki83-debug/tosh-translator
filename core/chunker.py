@@ -14,6 +14,19 @@ def chunk_text(
     current = ""
 
     for para in paragraphs:
+        if len(para) > max_chars:
+            if current:
+                chunks.append(current)
+                current = ""
+            remaining = para
+            step = max(1, max_chars - overlap)
+            while remaining:
+                piece = remaining[:max_chars]
+                chunks.append(piece)
+                if len(remaining) <= max_chars:
+                    break
+                remaining = remaining[step:]
+            continue
         if len(current) + len(para) + 2 <= max_chars:
             current = f"{current}\n\n{para}" if current else para
         else:

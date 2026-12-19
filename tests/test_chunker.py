@@ -24,3 +24,9 @@ def test_overlap_preserved():
     text = "\n\n".join(["Paragraph " + str(i) + " " + "x" * 400 for i in range(6)])
     chunks = chunk_text(text, max_chars=1000, overlap=100)
     assert len(chunks) > 1
+
+
+def test_single_overlong_paragraph_is_split():
+    chunks = chunk_text("x" * 2500, max_chars=1000, overlap=100)
+    assert len(chunks) == 3
+    assert all(len(chunk) <= 1000 for chunk in chunks)

@@ -90,14 +90,16 @@ def _run_task(task_id: str, input_path: str, target_lang: str, fmt: str):
     def cb(current: int, total: int):
         update_progress(task_id, current, total)
 
-    out_path, translated_text = run_pipeline(
-        input_path,
-        target_lang,
-        output_format=fmt,
-        progress_cb=cb,
-    )
-    cleanup(input_path)
-    return str(out_path), translated_text
+    try:
+        out_path, translated_text = run_pipeline(
+            input_path,
+            target_lang,
+            output_format=fmt,
+            progress_cb=cb,
+        )
+        return str(out_path), translated_text
+    finally:
+        cleanup(input_path)
 
 
 # ---------- Event handler ----------

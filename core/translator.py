@@ -68,10 +68,6 @@ def _translate_openrouter(text: str, dest: str) -> str:
 def translate_chunk(text: str, target_lang: str) -> str:
     if not text.strip():
         return ""
-    try:
-        if TRANSLATOR_BACKEND == "openrouter":
-            return _translate_openrouter(text, target_lang)
-        return _translate_freetrans(text, target_lang)
-    except Exception as e:
-        log.error("Translation failed: %s", e)
-        return f"[TRANSLATION ERROR: {e}]\n{text}"
+    if TRANSLATOR_BACKEND == "openrouter":
+        return _translate_openrouter(text, target_lang)
+    return _translate_freetrans(text, target_lang)

@@ -34,11 +34,11 @@ def _progress_html(pct: int, label: str) -> str:
     pct = max(0, min(100, int(pct)))
     return f"""
     <div style="display:flex;flex-direction:column;gap:8px;padding:4px 0;">
-      <div style="display:flex;justify-content:space-between;font-size:0.88rem;font-weight:600;color:#1e293b;">
+      <div style="display:flex;justify-content:space-between;font-size:0.92rem;font-weight:700;color:#0f172a;">
         <span>⏳ {label}</span>
-        <span style="color:#0077ff;">{pct}%</span>
+        <span style="color:#0052cc;font-weight:800;">{pct}%</span>
       </div>
-      <div style="height:10px;border-radius:999px;background:#dbe4f0;overflow:hidden;">
+      <div style="height:10px;border-radius:999px;background:#bfdbfe;overflow:hidden;">
         <div style="height:100%;width:{pct}%;border-radius:999px;
           background:linear-gradient(90deg,#0077ff,#ff9900);
           transition:width 0.35s ease;"></div>
@@ -49,8 +49,8 @@ def _progress_html(pct: int, label: str) -> str:
 
 def _ready_html(message: str = "Ready when you are. Upload a PDF or DOCX to begin.") -> str:
     return f"""
-    <div style="display:flex;align-items:center;gap:8px;font-size:0.92rem;color:#1e293b;">
-      <span style="font-size:1.1rem;">📄</span>
+    <div style="display:flex;align-items:center;gap:8px;font-size:0.96rem;font-weight:700;color:#0f172a;">
+      <span style="font-size:1.15rem;">📄</span>
       <span>{message}</span>
     </div>
     """
@@ -59,15 +59,15 @@ def _ready_html(message: str = "Ready when you are. Upload a PDF or DOCX to begi
 def _success_html(lang_name: str) -> str:
     return f"""
     <div style="display:flex;flex-direction:column;gap:6px;">
-      <div style="display:flex;align-items:center;gap:8px;font-size:0.95rem;font-weight:700;color:#0b3d91;">
+      <div style="display:flex;align-items:center;gap:8px;font-size:1rem;font-weight:800;color:#065f46;">
         <span style="font-size:1.2rem;">✅</span>
         <span>Translation complete ({lang_name})</span>
       </div>
-      <div style="height:10px;border-radius:999px;background:#dbe4f0;overflow:hidden;">
+      <div style="height:10px;border-radius:999px;background:#bfdbfe;overflow:hidden;">
         <div style="height:100%;width:100%;border-radius:999px;
           background:linear-gradient(90deg,#0077ff,#ff9900);"></div>
       </div>
-      <div style="font-size:0.84rem;color:#64748b;margin-top:2px;">
+      <div style="font-size:0.88rem;color:#334155;font-weight:600;margin-top:2px;">
         Your translated file is ready below. Click to download.
       </div>
     </div>
@@ -76,14 +76,13 @@ def _success_html(lang_name: str) -> str:
 
 def _error_html(message: str) -> str:
     return f"""
-    <div style="display:flex;align-items:center;gap:8px;font-size:0.92rem;
-      color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;
+    <div style="display:flex;align-items:center;gap:8px;font-size:0.95rem;font-weight:700;
+      color:#991b1b;background:#fee2e2;border:1px solid #fca5a5;
       padding:10px 12px;border-radius:10px;">
-      <span style="font-size:1.1rem;">⚠️</span>
+      <span style="font-size:1.15rem;">⚠️</span>
       <span>{message}</span>
     </div>
     """
-
 
 # ---------- Background worker ----------
 def _run_task(task_id: str, input_path: str, target_lang: str, fmt: str) -> str:
@@ -179,8 +178,14 @@ def on_submit(file, target_lang_name, output_format, last_status):
 
 
 # ---------- UI Builder ----------
-def build_ui() -> gr.Blocks:
-    with gr.Blocks(css=CUSTOM_CSS, title=APP_NAME, theme=gr.themes.Base()) as demo:
+with gr.Blocks(
+    css=CUSTOM_CSS,
+    title=APP_NAME,
+    theme=gr.themes.Base(
+        primary_hue="blue",
+        secondary_hue="orange",
+    ),
+) as demo:
         # Hidden state to force UI refresh between consecutive runs
         last_status = gr.State("")
 

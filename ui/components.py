@@ -1,4 +1,4 @@
-"""Modern blue/amber template UI styles for Tosh Translator."""
+"""Modern blue/amber template UI styles for Tosh Translator — High Contrast Edition."""
 
 CUSTOM_CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -6,18 +6,23 @@ CUSTOM_CSS = """
 :root {
   --tosh-blue: #0077ff;
   --tosh-blue-deep: #0b3d91;
-  --tosh-blue-soft: #eaf3ff;
-  --tosh-amber: #ff8800;
-  --tosh-amber-dark: #e7b000;
-  --tosh-bg: #f4f7fb;
-  --tosh-white: #6abf15;
-  --tosh-text: #033a94;
-  --tosh-muted: #64748b;
-  --tosh-border: #dbe4f0;
+  --tosh-blue-soft: #dcebff;
+  --tosh-blue-border: #7cb3ff;
+  --tosh-amber: #ff9900;
+  --tosh-amber-dark: #d97706;
+  --tosh-bg: #eef4fc;
+  --tosh-white: #ffffff;
+  --tosh-text: #0f172a;
+  --tosh-muted: #334155;
+  --tosh-border: #cbd5e1;
+}
+
+/* Force light background & dark readable text across the whole app */
+body, .gradio-container, .gradio-container * {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
 }
 
 body, .gradio-container {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
   background: var(--tosh-bg) !important;
   color: var(--tosh-text) !important;
 }
@@ -28,13 +33,13 @@ body, .gradio-container {
   padding: 20px !important;
 }
 
-/* Top blue header bar (matches phone header) */
+/* Top blue header bar */
 .tosh-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   background: linear-gradient(90deg, var(--tosh-blue-deep), var(--tosh-blue));
-  color: white;
+  color: #ffffff !important;
   padding: 18px 24px;
   border-radius: 18px;
   margin-bottom: 18px;
@@ -44,30 +49,30 @@ body, .gradio-container {
 .tosh-topbar h1 {
   margin: 0;
   font-size: 1.45rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 800;
+  color: #ffffff !important;
 }
 
 .tosh-topbar p {
   margin: 4px 0 0;
-  font-size: 0.86rem;
-  opacity: 0.88;
+  font-size: 0.88rem;
+  color: #e0f2fe !important;
 }
 
 .tosh-topbar-badge {
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #fff;
-  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #ffffff !important;
+  padding: 6px 14px;
   border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
-/* Left welcome sidebar (matches blue onboarding screen) */
+/* Left welcome sidebar */
 .tosh-welcome {
-  background: linear-gradient(180deg, #0077ff 0%, #0052cc 100%);
-  color: white;
+  background: linear-gradient(180deg, #0077ff 0%, #004ec2 100%);
+  color: #ffffff !important;
   border-radius: 22px;
   padding: 28px 22px;
   text-align: center;
@@ -78,12 +83,12 @@ body, .gradio-container {
   font-size: 1.4rem;
   font-weight: 800;
   margin: 12px 0 8px;
-  letter-spacing: 0.02em;
+  color: #ffffff !important;
 }
 
 .tosh-welcome p {
-  font-size: 0.88rem;
-  opacity: 0.9;
+  font-size: 0.9rem;
+  color: #e0f2fe !important;
   line-height: 1.5;
 }
 
@@ -92,105 +97,119 @@ body, .gradio-container {
   margin: 10px 0;
 }
 
-/* White content cards */
+/* White workspace card */
 .tosh-card {
-  background: var(--tosh-white) !important;
-  border: 1px solid var(--tosh-border) !important;
+  background: #ffffff !important;
+  border: 2px solid #bfdbfe !important;
   border-radius: 20px !important;
-  padding: 20px !important;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  padding: 22px !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 
-/* Language header row with circular swap icon */
+/* Language header row */
 .tosh-lang-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #f8fbff;
-  border: 1px solid var(--tosh-border);
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
   border-radius: 14px;
   padding: 12px 16px;
   margin-bottom: 14px;
-  font-weight: 600;
+  font-weight: 700;
+  color: #0f172a !important;
 }
 
 .tosh-lang-pill {
-  font-size: 0.92rem;
-  color: var(--tosh-text);
+  font-size: 0.95rem;
+  color: #0f172a !important;
+  font-weight: 700;
 }
 
 .tosh-swap-circle {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background: var(--tosh-blue);
-  color: white;
+  background: #0077ff;
+  color: #ffffff !important;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1rem;
+  font-size: 1.1rem;
+  font-weight: 700;
   box-shadow: 0 4px 10px rgba(0, 119, 255, 0.35);
 }
 
-/* Dropzone: light blue-gray panel matching source box */
+/* Dropzone: crisp light blue background + dark text */
+.tosh-dropzone,
+.tosh-dropzone > div,
+.tosh-dropzone label,
+.tosh-dropzone span,
+.tosh-dropzone p {
+  color: #0f172a !important;
+  font-weight: 600 !important;
+}
+
 .tosh-dropzone {
-  border: 1.5px dashed #9cc2ff !important;
+  border: 2px dashed #3b82f6 !important;
   border-radius: 16px !important;
-  background: var(--tosh-blue-soft) !important;
-  min-height: 150px;
+  background: #e0edff !important;
+  min-height: 160px;
 }
 
 .tosh-dropzone:hover {
-  border-color: var(--tosh-blue) !important;
-  background: #dfeeff !important;
+  border-color: #0052cc !important;
+  background: #cfe3ff !important;
 }
 
-/* Result panel: blue card like the right phone screen */
-.tosh-result-panel {
-  background: linear-gradient(180deg, var(--tosh-blue) 0%, var(--tosh-blue-deep) 100%) !important;
-  color: white !important;
-  border-radius: 16px !important;
-  padding: 16px !important;
-  min-height: 150px;
+/* Status panel: white/soft-blue box with dark navy text */
+.tosh-status,
+.tosh-status * {
+  color: #0f172a !important;
+  font-size: 0.96rem !important;
+  font-weight: 600 !important;
 }
 
 .tosh-status {
-  background: var(--tosh-blue-soft) !important;
-  border: 1px solid #cfe2ff !important;
+  background: #f0f7ff !important;
+  border: 2px solid #93c5fd !important;
   border-radius: 14px !important;
   padding: 14px 16px !important;
-  color: red !important;
-  font-size: 0.92rem !important;
   min-height: 64px;
 }
 
-/* Orange bottom action button (matches bottom bar) */
+/* Orange CTA button */
 .tosh-cta {
-  background: linear-gradient(180deg, var(--tosh-amber) 0%, var(--tosh-amber-dark) 100%) !important;
+  background: linear-gradient(180deg, #ff9900 0%, #d97706 100%) !important;
   border: none !important;
   border-radius: 14px !important;
-  color: white !important;
-  font-weight: 700 !important;
-  font-size: 1rem !important;
-  padding: 14px 20px !important;
-  box-shadow: 0 8px 20px rgba(255, 153, 0, 0.32);
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  font-size: 1.02rem !important;
+  padding: 14px 22px !important;
+  box-shadow: 0 8px 20px rgba(217, 119, 6, 0.35);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .tosh-cta:hover {
   transform: translateY(-1px);
-  box-shadow: 0 12px 26px rgba(255, 153, 0, 0.42);
+  box-shadow: 0 12px 26px rgba(217, 119, 6, 0.45);
+}
+
+/* Gradio form labels & dropdown text */
+label, .gr-box, .gr-input, .gr-dropdown, select, input {
+  color: #0f172a !important;
 }
 
 /* Bottom amber bar */
 .tosh-bottom-bar {
-  background: linear-gradient(90deg, var(--tosh-amber), #ffb733);
-  color: white;
+  background: linear-gradient(90deg, #ff9900, #ffb733);
+  color: #0f172a !important;
   border-radius: 14px;
   padding: 12px 18px;
   text-align: center;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.88rem;
+  font-weight: 800;
   margin-top: 18px;
 }
 
@@ -213,7 +232,7 @@ def topbar_html(app_name: str, tagline: str) -> str:
 def welcome_html() -> str:
     return """
     <div class="tosh-welcome">
-      <div style="font-size:0.78rem;opacity:0.85;text-transform:uppercase;letter-spacing:0.08em;">
+      <div style="font-size:0.8rem;color:#dbeafe;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;">
         Welcome to Our
       </div>
       <h2>PORTABLE<br/>TRANSLATOR</h2>

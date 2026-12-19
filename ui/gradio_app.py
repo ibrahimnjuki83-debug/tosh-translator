@@ -1,4 +1,5 @@
 """Tosh Translator — Gradio Blocks UI."""
+launch(pwa=True)
 import time
 from pathlib import Path
 

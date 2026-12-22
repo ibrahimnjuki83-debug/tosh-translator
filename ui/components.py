@@ -140,7 +140,7 @@ body, .gradio-container {
   box-shadow: 0 4px 10px rgba(0, 119, 255, 0.35);
 }
 
-/* Dropzone: crisp light blue background + dark text */
+/* Dropzone */
 .tosh-dropzone,
 .tosh-dropzone > div,
 .tosh-dropzone label,
@@ -249,7 +249,7 @@ body, .gradio-container {
   background: #cbd5e1 !important;
 }
 
-/* Force light background + dark text on ALL Gradio form controls (fixes dark radio bar) */
+/* Force light background + dark text on ALL Gradio form controls */
 .gradio-container label,
 .gradio-container .gr-box,
 .gradio-container .gr-input,

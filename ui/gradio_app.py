@@ -1,4 +1,5 @@
 """Tosh Translator — Gradio Blocks UI (Polished Blue/Amber Edition)."""
+import inspect
 import time
 from pathlib import Path
 import gradio as gr
@@ -29,6 +30,20 @@ log = get_logger("ui.gradio_app")
 
 MAX_WAIT_SECONDS = 300
 QUICK_LANGS = ["Swahili", "English", "Chinese (Simplified)", "French", "Arabic"]
+
+
+# ---------- Gradio 5 / 6 Textbox compatibility ----------
+def _textbox_copy_kwargs() -> dict:
+    """Return copy-button kwargs supported by the installed Gradio version."""
+    try:
+        params = inspect.signature(gr.Textbox.__init__).parameters
+        if "show_copy_button" in params:
+            return {"show_copy_button": True}
+        if "buttons" in params:
+            return {"buttons": ["copy"]}
+    except Exception:
+        pass
+    return {}
 
 
 # ---------- Dynamic HTML helpers ----------
@@ -102,7 +117,6 @@ def _file_meta_html(file) -> str:
 
 
 def _friendly_error_text(err: str) -> str:
-    """Make backend errors human-friendly."""
     low = err.lower()
     if "no extractable text" in low or "scanned" in low:
         return (
@@ -139,7 +153,6 @@ def _run_task(task_id: str, input_path: str, target_lang: str, fmt: str):
 
 # ---------- Event handler ----------
 def on_submit(file, target_lang_name, output_format):
-    """Validate upload, run translation asynchronously, yield live progress + both texts."""
     if file is None:
         yield _error_html("Please upload a PDF or DOCX file first."), "", "", None
         return
@@ -225,6 +238,8 @@ def _reset_all():
 
 # ---------- UI Builder ----------
 def build_ui() -> gr.Blocks:
+    copy_kwargs = _textbox_copy_kwargs()
+
     with gr.Blocks(
         css=CUSTOM_CSS,
         title=APP_NAME,
@@ -291,8 +306,8 @@ def build_ui() -> gr.Blocks:
                         lines=10,
                         max_lines=16,
                         interactive=False,
-                        show_copy_button=True,
                         elem_classes="tosh-output-box",
+                        **copy_kwargs,
                     )
                     text_out = gr.Textbox(
                         label="🌍 Translated Text",
@@ -300,8 +315,8 @@ def build_ui() -> gr.Blocks:
                         lines=10,
                         max_lines=16,
                         interactive=False,
-                        show_copy_button=True,
                         elem_classes="tosh-output-box",
+                        **copy_kwargs,
                     )
 
                 file_out = gr.File(

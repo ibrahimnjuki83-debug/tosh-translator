@@ -224,11 +224,7 @@ def _reset_all():
 
 # ---------- UI Builder ----------
 def build_ui() -> gr.Blocks:
-    with gr.Blocks(
-        css=CUSTOM_CSS,
-        title=APP_NAME,
-        theme=gr.themes.Base(primary_hue="blue", secondary_hue="orange"),
-    ) as demo:
+    with gr.Blocks(title=APP_NAME) as demo:
         gr.HTML(topbar_html(APP_NAME, APP_TAGLINE))
 
         with gr.Row(equal_height=True):
@@ -290,7 +286,7 @@ def build_ui() -> gr.Blocks:
                         lines=10,
                         max_lines=16,
                         interactive=False,
-                        show_copy_button=True,
+                        buttons=["copy"],
                         elem_classes="tosh-output-box",
                     )
                     text_out = gr.Textbox(
@@ -299,7 +295,7 @@ def build_ui() -> gr.Blocks:
                         lines=10,
                         max_lines=16,
                         interactive=False,
-                        show_copy_button=True,
+                        buttons=["copy"],
                         elem_classes="tosh-output-box",
                     )
 

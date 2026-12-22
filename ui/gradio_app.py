@@ -1,4 +1,4 @@
-"""Tosh Translator — Gradio Blocks UI (Blue/Amber Portable Translator theme)."""
+"""Tosh Translator — Gradio Blocks UI (Polished Blue/Amber Edition)."""
 import time
 from pathlib import Path
 import gradio as gr
@@ -27,6 +27,7 @@ from utils.logger import get_logger
 log = get_logger("ui.gradio_app")
 
 MAX_WAIT_SECONDS = 300
+QUICK_LANGS = ["Swahili", "English", "Chinese (Simplified)", "French", "Arabic"]
 
 
 # ---------- Dynamic HTML helpers ----------
@@ -56,7 +57,7 @@ def _ready_html(message: str = "Ready when you are. Upload a PDF or DOCX to begi
     """
 
 
-def _success_html(lang_name: str) -> str:
+def _success_html(lang_name: str, original: str, translated: str) -> str:
     return f"""
     <div style="display:flex;flex-direction:column;gap:6px;">
       <div style="display:flex;align-items:center;gap:8px;font-size:1rem;font-weight:800;color:#065f46;">
@@ -68,7 +69,7 @@ def _success_html(lang_name: str) -> str:
           background:linear-gradient(90deg,#0077ff,#ff9900);"></div>
       </div>
       <div style="font-size:0.88rem;color:#334155;font-weight:600;margin-top:2px;">
-        Both original and translated text are shown below.
+        Original: {len(original):,} chars · Translated: {len(translated):,} chars
       </div>
     </div>
     """
@@ -85,18 +86,53 @@ def _error_html(message: str) -> str:
     """
 
 
+def _file_meta_html(file) -> str:
+    if file is None:
+        return ""
+    p = Path(file.name if hasattr(file, "name") else str(file))
+    if not p.exists():
+        return ""
+    size_kb = p.stat().st_size / 1024
+    return f"""
+    <div style="font-size:0.86rem;color:#0f172a;font-weight:600;">
+      📎 <b>{p.name}</b> · {size_kb:.1f} KB
+    </div>
+    """
+
+
+def _friendly_error_text(err: str) -> str:
+    """Make backend errors human-friendly."""
+    low = err.lower()
+    if "no extractable text" in low or "scanned" in low:
+        return (
+            "This PDF appears to be a scanned image with no selectable text. "
+            "Try a text-based PDF or a DOCX file."
+        )
+    if "outside the range of characters supported" in low or "helvetica" in low:
+        return (
+            "The translated text contains special characters that could not be rendered in PDF. "
+            "Please switch Output Format to TXT and try again."
+        )
+    return err
+
+
 # ---------- Background worker ----------
 def _run_task(task_id: str, input_path: str, target_lang: str, fmt: str):
     def cb(current: int, total: int):
         update_progress(task_id, current, total)
 
-    out_path, original_text, translated_text = run_pipeline(
-        input_path,
-        target_lang,
-        output_format=fmt,
-        progress_cb=cb,
-    )
-    cleanup(input_path)
+    try:
+        out_path, original_text, translated_text = run_pipeline(
+            input_path,
+            target_lang,
+            output_format=fmt,
+            progress_cb=cb,
+        )
+    except ValueError as e:
+        raise RuntimeError(_friendly_error_text(str(e)))
+    finally:
+        cleanup(input_path)
+
     return str(out_path), original_text, translated_text
 
 
@@ -141,7 +177,7 @@ def on_submit(file, target_lang_name, output_format):
         if t.status == TaskStatus.DONE:
             out_path, original_text, translated_text = t.result
             yield (
-                _success_html(target_lang_name),
+                _success_html(target_lang_name, original_text, translated_text),
                 original_text,
                 translated_text,
                 out_path,
@@ -149,7 +185,7 @@ def on_submit(file, target_lang_name, output_format):
             return
 
         if t.status == TaskStatus.FAILED:
-            yield _error_html(f"Translation failed: {t.error}"), "", "", None
+            yield _error_html(f"Translation failed: {_friendly_error_text(t.error)}"), "", "", None
             return
 
         if t.total > 0:
@@ -174,6 +210,16 @@ def on_submit(file, target_lang_name, output_format):
         time.sleep(1)
 
     yield _error_html("Timed out after 5 minutes. Try a smaller file."), "", "", None
+
+
+def _reset_all():
+    return (
+        _ready_html("Cleared. Upload a new PDF or DOCX to begin."),
+        "",
+        "",
+        None,
+        "",
+    )
 
 
 # ---------- UI Builder ----------
@@ -203,6 +249,8 @@ def build_ui() -> gr.Blocks:
                     elem_classes="tosh-dropzone",
                 )
 
+                file_meta = gr.HTML("", elem_classes="tosh-meta")
+
                 with gr.Row():
                     lang_in = gr.Dropdown(
                         choices=list(SUPPORTED_LANGUAGES.keys()),
@@ -215,15 +263,26 @@ def build_ui() -> gr.Blocks:
                         label="Output Format",
                     )
 
-                btn = gr.Button(
-                    "⇄ Translate Document",
-                    variant="primary",
-                    elem_classes="tosh-cta",
+                quick_langs = gr.Radio(
+                    choices=[l for l in QUICK_LANGS if l in SUPPORTED_LANGUAGES],
+                    value=DEFAULT_TARGET_LANGUAGE,
+                    label="⚡ Quick target language",
                 )
+
+                with gr.Row():
+                    btn = gr.Button(
+                        "⇄ Translate Document",
+                        variant="primary",
+                        elem_classes="tosh-cta",
+                    )
+                    clear_btn = gr.Button(
+                        "✕ Reset",
+                        variant="secondary",
+                        elem_classes="tosh-reset",
+                    )
 
                 status_out = gr.HTML(_ready_html(), elem_classes="tosh-status")
 
-                # Side-by-side Original vs Translated panels (like mobile template)
                 with gr.Row():
                     original_out = gr.Textbox(
                         label="📄 Original Text",
@@ -251,26 +310,36 @@ def build_ui() -> gr.Blocks:
 
         gr.HTML(bottom_bar_html())
 
-        # Live language header update
         lang_in.change(
             fn=lambda lang: lang_header_html("Document", lang),
             inputs=[lang_in],
             outputs=[lang_banner],
         )
 
-        # Reset on new upload
+        quick_langs.change(
+            fn=lambda lang: (lang, lang_header_html("Document", lang)),
+            inputs=[quick_langs],
+            outputs=[lang_in, lang_banner],
+        )
+
         file_in.change(
-            fn=lambda: (
+            fn=lambda f: (
                 _ready_html("File uploaded. Click Translate to start."),
                 "",
                 "",
                 None,
+                _file_meta_html(f),
             ),
-            inputs=[],
-            outputs=[status_out, original_out, text_out, file_out],
+            inputs=[file_in],
+            outputs=[status_out, original_out, text_out, file_out, file_meta],
         )
 
-        # Translate action
+        clear_btn.click(
+            fn=_reset_all,
+            inputs=[],
+            outputs=[status_out, original_out, text_out, file_out, file_meta],
+        )
+
         btn.click(
             fn=on_submit,
             inputs=[file_in, lang_in, fmt_in],

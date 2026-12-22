@@ -1,4 +1,4 @@
-"""Modern blue/amber template UI styles for Tosh Translator — High Contrast Edition."""
+"""Modern blue/amber template UI styles for Tosh Translator — Polished High-Contrast Edition."""
 
 CUSTOM_CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -66,6 +66,7 @@ body, .gradio-container {
   border-radius: 999px;
   font-size: 0.8rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 /* Left welcome sidebar */
@@ -177,7 +178,29 @@ body, .gradio-container {
   min-height: 64px;
 }
 
-/* Output preview textbox */
+/* File metadata banner */
+.tosh-meta {
+  background: #eff6ff !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 10px !important;
+  padding: 8px 12px !important;
+  font-size: 0.86rem !important;
+  color: #0f172a !important;
+  font-weight: 600 !important;
+}
+
+.tosh-meta * {
+  color: #0f172a !important;
+}
+
+/* Output preview textboxes */
+.tosh-output-box,
+.tosh-output-box > div,
+.tosh-output-box label,
+.tosh-output-box span {
+  color: #0f172a !important;
+}
+
 .tosh-output-box textarea {
   background: #f8fbff !important;
   color: #0f172a !important;
@@ -190,9 +213,11 @@ body, .gradio-container {
 }
 
 .tosh-output-box label,
-.tosh-output-box span {
+.tosh-output-box .label-wrap,
+.tosh-output-box .label-wrap span {
   color: #0b3d91 !important;
-  font-weight: 700 !important;
+  font-weight: 800 !important;
+  background: #ffffff !important;
 }
 
 /* Orange CTA button */
@@ -213,9 +238,71 @@ body, .gradio-container {
   box-shadow: 0 12px 26px rgba(217, 119, 6, 0.45);
 }
 
-/* Gradio form labels & dropdown text */
-label, .gr-box, .gr-input, .gr-dropdown, select, input {
+/* Secondary reset button */
+.tosh-reset {
+  background: #e2e8f0 !important;
   color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 14px !important;
+  font-weight: 700 !important;
+  padding: 14px 18px !important;
+  transition: background 0.15s ease;
+}
+
+.tosh-reset:hover {
+  background: #cbd5e1 !important;
+}
+
+/* Force light background + dark text on ALL Gradio form controls (fixes dark radio bar) */
+.gradio-container label,
+.gradio-container .gr-box,
+.gradio-container .gr-input,
+.gradio-container .gr-dropdown,
+.gradio-container .gr-radio,
+.gradio-container .gr-radio > div,
+.gradio-container .gr-radio .wrap,
+.gradio-container .gr-radio label,
+.gradio-container .gr-file,
+.gradio-container select,
+.gradio-container input {
+  color: #0f172a !important;
+  border-color: #93c5fd !important;
+}
+
+.gradio-container .gr-radio,
+.gradio-container .gr-radio > div,
+.gradio-container .gr-radio .wrap,
+.gradio-container .gr-radio label {
+  background: #f8fbff !important;
+}
+
+.gradio-container .gr-radio label span {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+.gradio-container input[type="radio"] {
+  accent-color: #0077ff !important;
+}
+
+.gradio-container .gr-dropdown,
+.gradio-container .gr-file {
+  background: #f8fbff !important;
+  border: 1.5px solid #93c5fd !important;
+  border-radius: 12px !important;
+}
+
+.gradio-container label span,
+.gradio-container .label-wrap span {
+  color: #0b3d91 !important;
+  font-weight: 700 !important;
+  font-size: 0.92rem !important;
+}
+
+.gradio-container .gr-file a,
+.gradio-container .gr-file span {
+  color: #0f172a !important;
+  font-weight: 600 !important;
 }
 
 /* Bottom amber bar */
@@ -228,6 +315,25 @@ label, .gr-box, .gr-input, .gr-dropdown, select, input {
   font-size: 0.88rem;
   font-weight: 800;
   margin-top: 18px;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+  .tosh-topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px 18px;
+  }
+  .tosh-welcome {
+    padding: 20px 16px;
+  }
+  .gradio-container {
+    padding: 12px !important;
+  }
+  .tosh-card {
+    padding: 16px !important;
+  }
 }
 
 footer { display: none !important; }
@@ -258,6 +364,9 @@ def welcome_html() -> str:
         Translating from and to many languages,<br/>
         right from the tip of your hand,<br/>
         anywhere you need it!
+      </p>
+      <p style="font-size:0.78rem;color:#dbeafe;margin-top:10px;opacity:0.88;">
+        Free-tier tip: first load after inactivity may take ~1 minute to wake.
       </p>
     </div>
     """

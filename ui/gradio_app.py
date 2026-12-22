@@ -19,6 +19,7 @@ from ui.components import (
     welcome_html,
     lang_header_html,
     bottom_bar_html,
+    developer_footer_html,
 )
 from utils.file_utils import safe_temp_path, cleanup
 from utils.validators import validate_file, validate_language
@@ -224,7 +225,11 @@ def _reset_all():
 
 # ---------- UI Builder ----------
 def build_ui() -> gr.Blocks:
-    with gr.Blocks(title=APP_NAME) as demo:
+    with gr.Blocks(
+        css=CUSTOM_CSS,
+        title=APP_NAME,
+        theme=gr.themes.Base(primary_hue="blue", secondary_hue="orange"),
+    ) as demo:
         gr.HTML(topbar_html(APP_NAME, APP_TAGLINE))
 
         with gr.Row(equal_height=True):
@@ -286,7 +291,7 @@ def build_ui() -> gr.Blocks:
                         lines=10,
                         max_lines=16,
                         interactive=False,
-                        buttons=["copy"],
+                        show_copy_button=True,
                         elem_classes="tosh-output-box",
                     )
                     text_out = gr.Textbox(
@@ -295,7 +300,7 @@ def build_ui() -> gr.Blocks:
                         lines=10,
                         max_lines=16,
                         interactive=False,
-                        buttons=["copy"],
+                        show_copy_button=True,
                         elem_classes="tosh-output-box",
                     )
 
@@ -305,6 +310,7 @@ def build_ui() -> gr.Blocks:
                 )
 
         gr.HTML(bottom_bar_html())
+        gr.HTML(developer_footer_html())
 
         lang_in.change(
             fn=lambda lang: lang_header_html("Document", lang),

@@ -193,12 +193,16 @@ body, .gradio-container {
   color: #0f172a !important;
 }
 
-/* Output preview textboxes */
+/* Output preview textboxes & header bars */
 .tosh-output-box,
 .tosh-output-box > div,
 .tosh-output-box label,
-.tosh-output-box span {
-  color: #0f172a !important;
+.tosh-output-box span,
+.tosh-output-box .label-wrap,
+.tosh-output-box .label-wrap span {
+  color: #0b3d91 !important;
+  background: #ffffff !important;
+  font-weight: 800 !important;
 }
 
 .tosh-output-box textarea {
@@ -210,14 +214,6 @@ body, .gradio-container {
   border: 1.5px solid #93c5fd !important;
   font-family: 'Inter', system-ui, sans-serif !important;
   padding: 12px !important;
-}
-
-.tosh-output-box label,
-.tosh-output-box .label-wrap,
-.tosh-output-box .label-wrap span {
-  color: #0b3d91 !important;
-  font-weight: 800 !important;
-  background: #ffffff !important;
 }
 
 /* Orange CTA button */
@@ -262,6 +258,7 @@ body, .gradio-container {
 .gradio-container .gr-radio > div,
 .gradio-container .gr-radio .wrap,
 .gradio-container .gr-radio label,
+.gradio-container .gr-radio .wrap label,
 .gradio-container .gr-file,
 .gradio-container select,
 .gradio-container input {
@@ -272,7 +269,8 @@ body, .gradio-container {
 .gradio-container .gr-radio,
 .gradio-container .gr-radio > div,
 .gradio-container .gr-radio .wrap,
-.gradio-container .gr-radio label {
+.gradio-container .gr-radio label,
+.gradio-container .gr-radio .wrap label {
   background: #f8fbff !important;
 }
 
@@ -315,6 +313,34 @@ body, .gradio-container {
   font-size: 0.88rem;
   font-weight: 800;
   margin-top: 18px;
+}
+
+/* Developer / Contact Footer */
+.tosh-footer {
+  text-align: center;
+  margin-top: 18px;
+  padding: 14px 12px;
+  color: #334155 !important;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+.tosh-footer a {
+  color: #0052cc !important;
+  font-weight: 800 !important;
+  text-decoration: none;
+  border-bottom: 1.5px solid #93c5fd;
+  padding-bottom: 1px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.tosh-footer a:hover {
+  color: #d97706 !important;
+  border-color: #d97706;
 }
 
 /* Mobile responsiveness */
@@ -386,6 +412,16 @@ def bottom_bar_html() -> str:
     return (
         '<div class="tosh-bottom-bar">'
         '📄 Upload  ·  ⇄ Translate  ·  ⬇️ Download'
+        '</div>'
+    )
+
+
+def developer_footer_html() -> str:
+    return (
+        '<div class="tosh-footer">'
+        'Design and Developed by <b>Kepler Camp Codes</b> · '
+        'Contact: <a href="mailto:info@adepteliteconsulting.com">'
+        'info@adepteliteconsulting.com</a>'
         '</div>'
     )
 
